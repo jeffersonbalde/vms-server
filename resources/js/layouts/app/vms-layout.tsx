@@ -116,7 +116,7 @@ export default function VmsLayout({ children }: { children: ReactNode }) {
                         Sign out
                     </button>
                 </header>
-                <main className="min-w-0 flex-1 p-4">{children}</main>
+                <main className="vms-page min-w-0 flex-1 p-4">{children}</main>
             </div>
 
             <ConfirmDialog

@@ -22,7 +22,7 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
             </header>
 
             <main className="flex flex-1 items-center justify-center px-4 py-8">
-                <div className="w-full max-w-[380px] border border-[#cfd6df] border-t-[3px] border-t-[#1f2733] bg-white px-6 py-6">
+                <div className="vms-page w-full max-w-[380px] border border-[#cfd6df] border-t-[3px] border-t-[#1f2733] bg-white px-6 py-6">
                     {(title || description) && (
                         <div className="mb-4">
                             {title && <h1 className="text-[17px] font-semibold">{title}</h1>}

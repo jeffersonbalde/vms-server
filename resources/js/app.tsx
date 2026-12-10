@@ -20,6 +20,7 @@ createInertiaApp({
         root.render(<App {...props} />);
     },
     progress: {
-        color: '#4B5563',
+        // The thin line on top while the next page loads.
+        color: '#f26a0f',
     },
 });

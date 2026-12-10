@@ -165,6 +165,24 @@
     }
 }
 
+/* Moving to another page: the sidebar and header stay put, and the content fades up into place. */
+@keyframes vms-page {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.vms-page {
+    animation: vms-page 0.3s ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vms-page {
+        animation: none;
+    }
+}
+
 /* People on the household chart appear one after another. */
 @keyframes household-pop {
     from {
