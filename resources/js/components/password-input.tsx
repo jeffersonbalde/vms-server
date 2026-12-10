@@ -1,15 +1,15 @@
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Eye, EyeOff } from 'lucide-react';
-import { ComponentProps, useState } from 'react';
+import { ComponentProps, forwardRef, useState } from 'react';
 
 /** A password field with a button that shows or hides what was typed. */
-export default function PasswordInput({ className, ...props }: Omit<ComponentProps<'input'>, 'type'>) {
+const PasswordInput = forwardRef<HTMLInputElement, Omit<ComponentProps<'input'>, 'type'>>(({ className, ...props }, ref) => {
     const [visible, setVisible] = useState(false);
 
     return (
         <div className="relative">
-            <Input {...props} type={visible ? 'text' : 'password'} className={cn('pr-11', className)} />
+            <Input {...props} ref={ref} type={visible ? 'text' : 'password'} className={cn('pr-11', className)} />
             <button
                 type="button"
                 onClick={() => setVisible((current) => !current)}
@@ -22,4 +22,8 @@ export default function PasswordInput({ className, ...props }: Omit<ComponentPro
             </button>
         </div>
     );
-}
+});
+
+PasswordInput.displayName = 'PasswordInput';
+
+export default PasswordInput;
