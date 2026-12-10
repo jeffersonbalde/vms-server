@@ -46,7 +46,13 @@ class SaveUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9._-]+$/', Rule::unique(User::class)->ignore($account)],
             'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($account)],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            // There is only one administrator, so no other account can be given that role.
+            'role' => [
+                'required',
+                $account?->isAdministrator()
+                    ? Rule::enum(UserRole::class)
+                    : Rule::enum(UserRole::class)->except([UserRole::Administrator]),
+            ],
             'district' => [$of(UserRole::DistrictCoordinator), 'required', 'integer', Rule::in([1, 2])],
             'municipality_id' => [
                 $of(UserRole::MunicipalCoordinator, UserRole::BarangayCoordinator, UserRole::PurokPresident),
@@ -78,6 +84,7 @@ class SaveUserRequest extends FormRequest
             'username.unique' => 'This username is already taken.',
             'email.unique' => 'This email address belongs to another account.',
             'role.required' => 'Choose a role.',
+            'role.Illuminate\\Validation\\Rules\\Enum' => 'The system has only one administrator. Choose another role.',
             'district.required' => 'Choose a district.',
             'municipality_id.required' => 'Choose a municipality.',
             'barangay_id.required' => 'Choose a barangay.',

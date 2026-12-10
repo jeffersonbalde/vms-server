@@ -115,7 +115,7 @@ it('adds a provincial coordinator without any area, who cannot manage accounts',
 
     $this->actingAs(User::factory()->create())
         ->get(route('users.create'))
-        ->assertInertia(fn (Assert $page) => $page->where('roles.1', ['value' => 'provincial_coordinator', 'label' => 'Provincial Coordinator']));
+        ->assertInertia(fn (Assert $page) => $page->where('roles.0', ['value' => 'provincial_coordinator', 'label' => 'Provincial Coordinator']));
 
     $this->post(route('users.store'), accountForm($barangay, ['role' => 'provincial_coordinator', 'district' => 2]))
         ->assertSessionHasNoErrors();
@@ -216,15 +216,50 @@ it('does not let administrators lock themselves out', function () {
     expect($admin->refresh())->role->toBe(UserRole::Administrator);
 });
 
-it('keeps the only administrator account from being deleted', function () {
+it('does not add a second administrator', function () {
+    $barangay = Barangay::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('users.store'), accountForm($barangay, ['role' => 'administrator']))
+        ->assertSessionHasErrors(['role' => 'The system has only one administrator. Choose another role.']);
+
+    expect(User::query()->where('role', UserRole::Administrator)->count())->toBe(1);
+});
+
+it('does not turn another account into an administrator', function () {
+    $barangay = Barangay::factory()->create();
+    $account = User::factory()->purokPresident($barangay, 3)->create();
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('users.update', $account), accountForm($barangay, ['role' => 'administrator']))
+        ->assertSessionHasErrors('role');
+
+    expect($account->refresh()->role)->toBe(UserRole::PurokPresident);
+});
+
+it('offers the administrator role only on the administrator account', function () {
     $admin = User::factory()->create();
-    User::factory()->create(['is_active' => false]);
+    $this->actingAs($admin);
+
+    $this->get(route('users.create', ['role' => 'administrator']))->assertInertia(fn (Assert $page) => $page
+        ->has('roles', 5)
+        ->where('roles.0.value', 'provincial_coordinator')
+        ->where('preset', null));
+
+    $this->get(route('users.edit', $admin))->assertInertia(fn (Assert $page) => $page
+        ->has('roles', 6)
+        ->where('roles.0.value', 'administrator'));
+});
+
+it('lets the administrator save their own account', function () {
+    $barangay = Barangay::factory()->create();
+    $admin = User::factory()->create();
 
     $this->actingAs($admin)
-        ->delete(route('profile.destroy'), ['password' => 'password'])
-        ->assertSessionHasErrors('password');
+        ->put(route('users.update', $admin), accountForm($barangay, ['role' => 'administrator', 'password' => '']))
+        ->assertSessionHasNoErrors();
 
-    expect($admin->fresh())->not->toBeNull();
+    expect($admin->refresh())->name->toBe('Juan Dela Cruz')->role->toBe(UserRole::Administrator);
 });
 
 it('takes a purok with letters, numbers or both', function (string $typed, string $stored) {

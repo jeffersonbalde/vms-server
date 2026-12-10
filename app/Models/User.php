@@ -77,16 +77,6 @@ class User extends Authenticatable
         return $this->canUseApp() && $this->role === UserRole::PurokPresident;
     }
 
-    /** Whether removing this account would leave nobody to manage the system. */
-    public function isOnlyActiveAdministrator(): bool
-    {
-        return $this->isAdministrator() && self::query()
-            ->whereKeyNot($this->getKey())
-            ->where('role', UserRole::Administrator)
-            ->where('is_active', true)
-            ->doesntExist();
-    }
-
     /**
      * The assigned area in words.
      */

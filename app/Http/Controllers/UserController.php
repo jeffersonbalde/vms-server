@@ -101,7 +101,7 @@ class UserController extends Controller
     {
         $role = UserRole::tryFrom((string) $request->query('role'));
 
-        if ($role === null) {
+        if ($role === null || $role === UserRole::Administrator) {
             return null;
         }
 
@@ -137,6 +137,22 @@ class UserController extends Controller
     }
 
     /**
+     * The roles the form offers. There is only one administrator, so that role
+     * is listed only on the administrator's own account.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function roleOptions(?User $user): array
+    {
+        $roles = array_filter(
+            UserRole::cases(),
+            fn (UserRole $role): bool => $role !== UserRole::Administrator || (bool) $user?->isAdministrator(),
+        );
+
+        return array_values(array_map(fn (UserRole $role): array => ['value' => $role->value, 'label' => $role->label()], $roles));
+    }
+
+    /**
      * @param  array{role: string, district: int|null, municipality_id: int|null, barangay_id: int|null, purok: string|null}|null  $preset
      */
     private function form(?User $user, ?array $preset = null): Response
@@ -156,7 +172,7 @@ class UserController extends Controller
                 'is_active' => $user->is_active,
                 'isSelf' => $user->is(request()->user()),
             ],
-            'roles' => array_map(fn (UserRole $role): array => ['value' => $role->value, 'label' => $role->label()], UserRole::cases()),
+            'roles' => $this->roleOptions($user),
             'municipalities' => Municipality::query()
                 ->with(['barangays' => fn ($query) => $query->select('id', 'municipality_id', 'name')->orderBy('name')])
                 ->orderBy('name')

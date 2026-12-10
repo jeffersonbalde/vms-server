@@ -1,4 +1,5 @@
 import { listButtonClass } from '@/components/list-controls';
+import SettingsTabs from '@/components/settings-tabs';
 import VmsLayout from '@/layouts/app/vms-layout';
 import { levelColor } from '@/lib/master-list';
 import { cn } from '@/lib/utils';
@@ -178,6 +179,8 @@ export default function VoterGroups({ groups, palette, neutral, nameLimit, minGr
                         Choose the groups of voters and the color that marks each one. A change applies to every page.
                     </p>
                 </div>
+
+                <SettingsTabs current="/settings/groups" />
 
                 {saved && (
                     <div role="status" className="border-vms-ok text-vms-ok mt-3 border-l-4 bg-[#e7f5ef] px-3.5 py-2 text-[12.5px] font-semibold">

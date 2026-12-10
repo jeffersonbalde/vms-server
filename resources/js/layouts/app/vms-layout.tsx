@@ -1,3 +1,4 @@
+import ConfirmDialog from '@/components/confirm-dialog';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -9,6 +10,8 @@ interface MenuItem {
     icon: LucideIcon;
     /** Left out while the page is not built yet. */
     url?: string;
+    /** Marks the item as current on every page under this address, not only under its own. */
+    section?: string;
 }
 
 const mainItems: MenuItem[] = [
@@ -23,7 +26,7 @@ const mainItems: MenuItem[] = [
 /** Accounts and settings affect everyone, so only an administrator can open them. */
 const systemItems = (isAdministrator: boolean): MenuItem[] => [
     { title: 'Users', icon: Users, url: isAdministrator ? '/users' : undefined },
-    { title: 'Settings', icon: Settings, url: isAdministrator ? '/settings/groups' : undefined },
+    { title: 'Settings', icon: Settings, url: isAdministrator ? '/settings/groups' : undefined, section: '/settings' },
 ];
 
 function MenuLink({ item, currentUrl }: { item: MenuItem; currentUrl: string }) {
@@ -43,7 +46,8 @@ function MenuLink({ item, currentUrl }: { item: MenuItem; currentUrl: string }) 
         );
     }
 
-    const isCurrent = currentUrl === item.url || currentUrl.startsWith(`${item.url}?`) || currentUrl.startsWith(`${item.url}/`);
+    const root = item.section ?? item.url;
+    const isCurrent = currentUrl === root || currentUrl.startsWith(`${root}?`) || currentUrl.startsWith(`${root}/`);
 
     return (
         <Link
@@ -60,6 +64,10 @@ function MenuLink({ item, currentUrl }: { item: MenuItem; currentUrl: string }) 
 export default function VmsLayout({ children }: { children: ReactNode }) {
     const page = usePage<SharedData>();
     const [search, setSearch] = useState('');
+    const [askingToSignOut, setAskingToSignOut] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
+
+    const signOut = () => router.post('/logout', {}, { onStart: () => setSigningOut(true), onFinish: () => setSigningOut(false) });
 
     const findVoter = (event: FormEvent) => {
         event.preventDefault();
@@ -99,23 +107,27 @@ export default function VmsLayout({ children }: { children: ReactNode }) {
                             className="border-vms-line2 bg-vms-soft h-8 w-full rounded-md border px-2.5 text-[13px]"
                         />
                     </form>
-                    <div className="ml-auto flex items-center gap-3 text-[13px]">
-                        <Link href="/settings/profile" className="max-w-40 truncate hover:underline">
-                            {page.props.auth.user.name}
-                        </Link>
-                        <Link
-                            href="/logout"
-                            method="post"
-                            as="button"
-                            className="text-vms-mute hover:text-vms-ink flex cursor-pointer items-center gap-1"
-                        >
-                            <LogOut className="size-3.5" />
-                            Sign out
-                        </Link>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setAskingToSignOut(true)}
+                        className="text-vms-mute hover:text-vms-ink ml-auto flex cursor-pointer items-center gap-1 text-[13px]"
+                    >
+                        <LogOut className="size-3.5" />
+                        Sign out
+                    </button>
                 </header>
                 <main className="min-w-0 flex-1 p-4">{children}</main>
             </div>
+
+            <ConfirmDialog
+                open={askingToSignOut}
+                onOpenChange={setAskingToSignOut}
+                title="Sign out of the system?"
+                description="You will need your username and password to sign in again."
+                confirmLabel="Yes, sign out"
+                onConfirm={signOut}
+                processing={signingOut}
+            />
         </div>
     );
 }

@@ -1,87 +1,21 @@
 <?php
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
-test('profile page is displayed', function () {
-    $user = User::factory()->create();
+test('settings open on the password section', function () {
+    $this->actingAs(User::factory()->create());
 
-    $response = $this
-        ->actingAs($user)
-        ->get('/settings/profile');
-
-    $response->assertOk();
+    $this->get('/settings')->assertRedirect('/settings/password');
+    $this->get('/settings/password')->assertOk()->assertInertia(fn (Assert $page) => $page->component('settings/password'));
 });
 
-test('profile information can be updated', function () {
-    $user = User::factory()->create();
+test('the email address cannot be changed and the account cannot be deleted from settings', function () {
+    $user = User::factory()->create(['email' => 'admin@example.com']);
+    $this->actingAs($user);
 
-    $response = $this
-        ->actingAs($user)
-        ->patch('/settings/profile', [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+    $this->patch('/settings/profile', ['name' => 'Someone Else', 'email' => 'other@example.com'])->assertNotFound();
+    $this->delete('/settings/profile', ['password' => 'password'])->assertNotFound();
 
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect('/settings/profile');
-
-    $user->refresh();
-
-    expect($user->name)->toBe('Test User');
-    expect($user->email)->toBe('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
-});
-
-test('email verification status is unchanged when the email address is unchanged', function () {
-    $user = User::factory()->create();
-
-    $response = $this
-        ->actingAs($user)
-        ->patch('/settings/profile', [
-            'name' => 'Test User',
-            'email' => $user->email,
-        ]);
-
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect('/settings/profile');
-
-    expect($user->refresh()->email_verified_at)->not->toBeNull();
-});
-
-test('user can delete their account', function () {
-    $user = User::factory()->create();
-    // Another administrator remains, as the only one cannot be deleted.
-    User::factory()->create();
-
-    $response = $this
-        ->actingAs($user)
-        ->delete('/settings/profile', [
-            'password' => 'password',
-        ]);
-
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect('/');
-
-    $this->assertGuest();
-    expect($user->fresh())->toBeNull();
-});
-
-test('correct password must be provided to delete account', function () {
-    $user = User::factory()->create();
-
-    $response = $this
-        ->actingAs($user)
-        ->from('/settings/profile')
-        ->delete('/settings/profile', [
-            'password' => 'wrong-password',
-        ]);
-
-    $response
-        ->assertSessionHasErrors('password')
-        ->assertRedirect('/settings/profile');
-
-    expect($user->fresh())->not->toBeNull();
+    expect($user->fresh())->email->toBe('admin@example.com');
 });
