@@ -11,11 +11,9 @@ use App\Http\Controllers\VoterController;
 use App\Http\Controllers\VoterLinkController;
 use App\Http\Controllers\VoterRegistrationController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('welcome');
-})->name('home');
+// There is no public front page. Guests are sent on to the login page.
+Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'show'])->name('dashboard');
