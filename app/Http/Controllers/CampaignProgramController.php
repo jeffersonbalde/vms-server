@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\CampaignProgramRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,6 +48,7 @@ class CampaignProgramController extends Controller
                 'date' => $program->held_on->toDateString(),
                 'municipality' => $program->barangay->municipality->name,
                 'barangay' => $program->barangay->name,
+                'purok' => $program->purok,
                 'joined' => $program->people_count,
             ])->all(),
             'saved' => $request->session()->get('saved'),
@@ -100,6 +102,7 @@ class CampaignProgramController extends Controller
                 'date' => $program->held_on->toDateString(),
                 'municipality' => $program->barangay->municipality->name,
                 'barangay' => $program->barangay->name,
+                'purok' => $program->purok,
                 'joined' => $program->people()->count(),
             ],
             'filters' => $filters,
@@ -183,9 +186,30 @@ class CampaignProgramController extends Controller
                 'held_on' => $program->held_on->toDateString(),
                 'municipality_id' => $program->barangay->municipality_id,
                 'barangay_id' => $program->barangay_id,
+                'purok' => $program->purok,
             ],
             'municipalities' => Municipality::query()->withBarangaysFor($viewer)->get(['id', 'name'])->toArray(),
+            'puroks' => $this->puroksByBarangay($viewer),
         ]);
+    }
+
+    /**
+     * The puroks already recorded for voters, offered as suggestions on the form.
+     *
+     * @return array<int, list<string>>
+     */
+    private function puroksByBarangay(User $viewer): array
+    {
+        return Person::query()
+            ->withinAreaOf($viewer)
+            ->whereNotNull('people.purok')
+            ->select('people.barangay_id', 'people.purok')
+            ->distinct()
+            ->toBase()
+            ->get()
+            ->groupBy('barangay_id')
+            ->map(fn (Collection $rows): array => $rows->pluck('purok')->map(strval(...))->sort(SORT_NATURAL)->values()->all())
+            ->all();
     }
 
     /**

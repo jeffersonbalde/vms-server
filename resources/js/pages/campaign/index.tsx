@@ -10,6 +10,7 @@ interface Program {
     date: string;
     municipality: string;
     barangay: string;
+    purok: string | null;
     joined: number;
 }
 
@@ -123,6 +124,7 @@ export default function Campaign({ filters, municipalities, programs, saved }: C
                                                 </Link>
                                             </td>
                                             <td className="px-2.5 whitespace-nowrap">
+                                                {program.purok && `Purok ${program.purok}, `}
                                                 {program.barangay}, {program.municipality}
                                             </td>
                                             <td className="px-2.5 text-right font-semibold tabular-nums">{number(program.joined)}</td>

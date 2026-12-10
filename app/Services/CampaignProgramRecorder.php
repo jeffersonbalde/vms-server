@@ -28,6 +28,7 @@ class CampaignProgramRecorder
             'name' => $input['name'],
             'held_on' => $input['held_on'],
             'barangay_id' => (int) $input['barangay_id'],
+            'purok' => $input['purok'] ?? null,
         ]);
 
         if ($isNew) {

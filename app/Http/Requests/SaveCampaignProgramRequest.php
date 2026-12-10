@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Barangay;
+use App\Models\Person;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +21,10 @@ class SaveCampaignProgramRequest extends FormRequest
     {
         if (is_string($this->input('name'))) {
             $this->merge(['name' => Str::squish($this->input('name'))]);
+        }
+
+        if ($this->has('purok')) {
+            $this->merge(['purok' => Person::purokName($this->input('purok'))]);
         }
     }
 
@@ -40,6 +45,8 @@ class SaveCampaignProgramRequest extends FormRequest
             // Programs may be planned ahead, but not by years.
             'held_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:'.now()->addYears(2)->toDateString()],
             'barangay_id' => ['bail', 'required', 'integer', $inArea],
+            // Left empty when the program is for the whole barangay.
+            'purok' => ['nullable', ...Person::PUROK_RULES],
         ];
     }
 
@@ -57,6 +64,8 @@ class SaveCampaignProgramRequest extends FormRequest
             'held_on.after_or_equal' => 'Enter a date from the year 2000 onward.',
             'held_on.before_or_equal' => 'That date is too far ahead.',
             'barangay_id.required' => 'Choose a barangay.',
+            'purok.max' => 'Use 30 characters or fewer.',
+            'purok.regex' => Person::PUROK_HINT,
         ];
     }
 }

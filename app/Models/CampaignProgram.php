@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A campaign program held in one barangay, and the voters who joined it.
+ * A campaign program held in a barangay, or in one purok of it, and the voters
+ * who joined it.
  */
 class CampaignProgram extends Model
 {
@@ -27,6 +28,7 @@ class CampaignProgram extends Model
         'name',
         'held_on',
         'barangay_id',
+        'purok',
     ];
 
     /**
@@ -36,6 +38,7 @@ class CampaignProgram extends Model
     {
         return [
             'held_on' => 'date',
+            'purok' => 'string',
         ];
     }
 

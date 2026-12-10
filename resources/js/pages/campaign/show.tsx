@@ -10,6 +10,7 @@ interface Program {
     date: string;
     municipality: string;
     barangay: string;
+    purok: string | null;
     joined: number;
 }
 
@@ -107,7 +108,8 @@ export default function CampaignShow({ program, filters, people, saved }: ShowPr
                     </Link>
                     <h1 className="mt-1 text-lg font-bold">{program.name}</h1>
                     <p className="text-vms-mute text-xs">
-                        {day(program.date)} · {program.barangay}, {program.municipality}
+                        {day(program.date)} · {program.purok && `Purok ${program.purok}, `}
+                        {program.barangay}, {program.municipality}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

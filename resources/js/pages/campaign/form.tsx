@@ -11,11 +11,14 @@ interface Program {
     held_on: string;
     municipality_id: number;
     barangay_id: number;
+    purok: string | null;
 }
 
 interface CampaignFormProps {
     program: Program | null;
     municipalities: { id: number; name: string; barangays: { id: number; name: string }[] }[];
+    /** The puroks already recorded in each barangay, offered while typing. */
+    puroks: Record<string, string[]>;
 }
 
 type Fields = {
@@ -23,6 +26,7 @@ type Fields = {
     held_on: string;
     municipality_id: string;
     barangay_id: string;
+    purok: string;
 };
 
 /** Today as the reader's calendar shows it, in the form a date field takes. */
@@ -38,10 +42,11 @@ function startingValues(program: Program | null, municipalities: CampaignFormPro
         held_on: program?.held_on ?? today(),
         municipality_id: String(program?.municipality_id ?? municipality?.id ?? ''),
         barangay_id: String(program?.barangay_id ?? barangay?.id ?? ''),
+        purok: program?.purok ?? '',
     };
 }
 
-export default function CampaignForm({ program, municipalities }: CampaignFormProps) {
+export default function CampaignForm({ program, municipalities, puroks }: CampaignFormProps) {
     const form = useForm<Fields>(startingValues(program, municipalities));
     const { data, errors } = form;
     const municipality = municipalities.find((place) => String(place.id) === data.municipality_id);
@@ -120,7 +125,7 @@ export default function CampaignForm({ program, municipalities }: CampaignFormPr
                         <select
                             id="municipality_id"
                             value={data.municipality_id}
-                            onChange={(event) => change({ municipality_id: event.target.value, barangay_id: '' })}
+                            onChange={(event) => change({ municipality_id: event.target.value, barangay_id: '', purok: '' })}
                             className={control}
                         >
                             <option value="">Choose municipality</option>
@@ -135,7 +140,7 @@ export default function CampaignForm({ program, municipalities }: CampaignFormPr
                         <select
                             id="barangay_id"
                             value={data.barangay_id}
-                            onChange={(event) => change({ barangay_id: event.target.value })}
+                            onChange={(event) => change({ barangay_id: event.target.value, purok: '' })}
                             disabled={!municipality}
                             className={control}
                         >
@@ -146,6 +151,25 @@ export default function CampaignForm({ program, municipalities }: CampaignFormPr
                                 </option>
                             ))}
                         </select>
+                    </Row>
+                    <Row label="Purok" htmlFor="purok" error={errors.purok}>
+                        <input
+                            id="purok"
+                            value={data.purok}
+                            onChange={(event) => change({ purok: event.target.value })}
+                            list="purok-choices"
+                            disabled={!data.barangay_id}
+                            placeholder={data.barangay_id ? '1 or 1-A' : 'Choose barangay first'}
+                            maxLength={30}
+                            autoComplete="off"
+                            className={control}
+                        />
+                        <datalist id="purok-choices">
+                            {(puroks[data.barangay_id] ?? []).map((purok) => (
+                                <option key={purok} value={purok} />
+                            ))}
+                        </datalist>
+                        <p className="text-vms-mute mt-1 text-xs">Leave empty if the program is for the whole barangay.</p>
                     </Row>
                 </Section>
 

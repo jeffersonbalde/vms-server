@@ -108,7 +108,49 @@ it('refuses an incomplete or impossible program', function (array $changes, stri
     'a date years ahead' => [['held_on' => '2099-01-01'], 'held_on'],
     'no barangay' => [['barangay_id' => ''], 'barangay_id'],
     'a barangay that does not exist' => [['barangay_id' => 999999], 'barangay_id'],
+    'a purok that is not a name or a number' => [['purok' => '=1+1'], 'purok'],
+    'a purok that is too long' => [['purok' => str_repeat('a', 31)], 'purok'],
 ]);
+
+it('records the purok where a program is held, or none for the whole barangay', function (string $typed, ?string $stored) {
+    $this->actingAs(User::factory()->create())
+        ->post(route('campaign.store'), programForm($this->home, ['purok' => $typed]))
+        ->assertSessionHasNoErrors();
+
+    $program = CampaignProgram::query()->sole();
+
+    expect($program->purok)->toBe($stored);
+
+    $this->get(route('campaign.index'))->assertInertia(fn (Assert $page) => $page->where('programs.0.purok', $stored));
+    $this->get(route('campaign.show', $program->uuid))->assertInertia(fn (Assert $page) => $page->where('program.purok', $stored));
+    $this->get(route('campaign.edit', $program->uuid))->assertInertia(fn (Assert $page) => $page->where('program.purok', $stored));
+})->with([
+    'a number' => ['3', '3'],
+    'with the word typed' => ['  Purok   1-A ', '1-A'],
+    'left empty' => ['', null],
+]);
+
+it('changes the purok of a program, even one with people in it', function () {
+    $program = CampaignProgram::factory()->create(['barangay_id' => $this->home->id, 'purok' => '1']);
+    $program->people()->attach(Person::factory()->create(['barangay_id' => $this->home->id]));
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('campaign.update', $program->uuid), programForm($this->home, ['purok' => '2']))
+        ->assertSessionHasNoErrors();
+
+    expect($program->refresh()->purok)->toBe('2')
+        ->and($program->people()->count())->toBe(1);
+});
+
+it('suggests the puroks recorded in each barangay on the form', function () {
+    foreach (['10', '2', '2'] as $purok) {
+        Person::factory()->create(['barangay_id' => $this->home->id, 'purok' => $purok]);
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('campaign.create'))
+        ->assertInertia(fn (Assert $page) => $page->where("puroks.{$this->home->id}", ['2', '10']));
+});
 
 it('corrects a program and notes only real changes', function () {
     $this->actingAs(User::factory()->create())->post(route('campaign.store'), programForm($this->home));
