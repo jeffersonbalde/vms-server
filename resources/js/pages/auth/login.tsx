@@ -33,7 +33,7 @@ export default function Login({ status }: LoginProps) {
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout title="Sign in" description="Use the account given by your administrator.">
             <Head title="Log in" />
 
             <form className="flex flex-col gap-4" onSubmit={submit}>
@@ -50,7 +50,7 @@ export default function Login({ status }: LoginProps) {
                             value={data.login}
                             onChange={(e) => setData('login', e.target.value)}
                             placeholder="Username or email"
-                            className="h-10"
+                            className="h-10 rounded-[3px]"
                         />
                         <InputError message={errors.login} />
                     </div>
@@ -66,12 +66,12 @@ export default function Login({ status }: LoginProps) {
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Password"
-                            className="h-10"
+                            className="h-10 rounded-[3px]"
                         />
                         <InputError message={errors.password} />
                     </div>
 
-                    <Button type="submit" className="mt-1 h-10 w-full bg-[#f26a0f] font-bold text-white hover:bg-[#d4570a]" tabIndex={4} disabled={processing}>
+                    <Button type="submit" className="mt-1 h-[42px] w-full cursor-pointer rounded-[3px] bg-[#f26a0f] font-bold text-white hover:bg-[#d4570a] hover:shadow-md" tabIndex={4} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Log in
                     </Button>
