@@ -5,7 +5,6 @@ use App\Http\Controllers\CampaignProgramController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DuplicateController;
 use App\Http\Controllers\HouseholdController;
-use App\Http\Controllers\MapController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
@@ -54,8 +53,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::post('reports/copy', [ReportController::class, 'copy'])->middleware('throttle:10,1')->name('reports.copy');
-
-    Route::get('map', [MapController::class, 'show'])->name('map');
 
     Route::get('duplicates', [DuplicateController::class, 'index'])->name('duplicates.index');
     Route::post('duplicates/dismiss', [DuplicateController::class, 'dismiss'])->name('duplicates.dismiss');
