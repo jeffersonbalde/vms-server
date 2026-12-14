@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -57,6 +58,7 @@ class Person extends Model
         'is_leader',
         'is_deceased',
         'visited_at',
+        'follow_up_on',
         'voted_at',
         'consented_at',
     ];
@@ -94,9 +96,39 @@ class Person extends Model
             'is_deceased' => 'boolean',
             'is_placeholder' => 'boolean',
             'visited_at' => 'datetime',
+            'follow_up_on' => 'date',
             'voted_at' => 'datetime',
             'consented_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Every time a voter's affiliation is set or changed, it is written down
+     * with the old value, wherever the change came from.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (self $person): void {
+            if ($person->affiliation !== null) {
+                $person->noteAffiliation(null);
+            }
+        });
+
+        static::updated(function (self $person): void {
+            if ($person->wasChanged('affiliation') && $person->affiliation !== null) {
+                $person->noteAffiliation($person->getOriginal('affiliation'));
+            }
+        });
+    }
+
+    private function noteAffiliation(?Affiliation $from): void
+    {
+        $this->affiliationChanges()->create([
+            'user_id' => auth()->id(),
+            'from_affiliation' => $from,
+            'to_affiliation' => $this->affiliation,
+            'changed_at' => now(),
+        ]);
     }
 
     /**
@@ -279,5 +311,29 @@ class Person extends Model
     public function spouse(): BelongsTo
     {
         return $this->belongsTo(self::class, 'spouse_id');
+    }
+
+    /**
+     * @return HasMany<PersonVisit, $this>
+     */
+    public function visits(): HasMany
+    {
+        return $this->hasMany(PersonVisit::class);
+    }
+
+    /**
+     * @return HasMany<PersonConcern, $this>
+     */
+    public function concerns(): HasMany
+    {
+        return $this->hasMany(PersonConcern::class);
+    }
+
+    /**
+     * @return HasMany<AffiliationChange, $this>
+     */
+    public function affiliationChanges(): HasMany
+    {
+        return $this->hasMany(AffiliationChange::class);
     }
 }

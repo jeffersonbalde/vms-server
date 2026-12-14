@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Enums\Affiliation;
+use App\Enums\Concern;
 use App\Enums\Education;
 use App\Enums\IncomeLevel;
 use App\Enums\UserRole;
+use App\Models\AffiliationChange;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\Person;
+use App\Models\PersonConcern;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +37,9 @@ class DashboardSummary
     private const NEUTRAL_SHOWN = 7;
 
     private const LEADERS_SHOWN = 10;
+
+    /** How far back the changes of affiliation are counted. */
+    private const SWITCH_DAYS = 30;
 
     public function __construct(#[CurrentUser] private User $viewer, private AffiliationLevels $levels, private GovernmentPrograms $programs) {}
 
@@ -234,7 +240,57 @@ class DashboardSummary
                     ])->all(),
             ],
             'leaders' => $this->leaders($filters),
+            'switches' => $this->switches($filters),
+            'concerns' => $this->concerns($filters),
+            'followUps' => $this->voters($filters)->where('people.follow_up_on', '<=', today())->count(),
         ];
+    }
+
+    /**
+     * Voters who moved from one group to another lately, counted by the
+     * direction they moved. Moving between firm and leaning in the same group
+     * does not count.
+     *
+     * @param  Filters  $filters
+     * @return array{days: int, total: int, rows: list<array{from: int, to: int, total: int}>}
+     */
+    private function switches(array $filters): array
+    {
+        $rows = AffiliationChange::query()
+            ->whereIn('person_id', $this->voters($filters)->select('people.id'))
+            ->whereNotNull('from_affiliation')
+            ->whereNotNull('to_affiliation')
+            ->where('changed_at', '>=', now()->subDays(self::SWITCH_DAYS))
+            ->selectRaw('from_affiliation, to_affiliation, count(*) as total')
+            ->groupBy('from_affiliation', 'to_affiliation')
+            ->toBase()
+            ->get()
+            ->filter(fn (object $row): bool => $this->levels->groupIndexOf(Affiliation::from((int) $row->from_affiliation)) !== $this->levels->groupIndexOf(Affiliation::from((int) $row->to_affiliation)))
+            ->map(fn (object $row): array => ['from' => (int) $row->from_affiliation, 'to' => (int) $row->to_affiliation, 'total' => (int) $row->total])
+            ->sortByDesc('total')
+            ->values();
+
+        return ['days' => self::SWITCH_DAYS, 'total' => $rows->sum('total'), 'rows' => $rows->all()];
+    }
+
+    /**
+     * Needs not yet resolved, by kind, with the most common first.
+     *
+     * @param  Filters  $filters
+     * @return list<array{concern: string, label: string, total: int}>
+     */
+    private function concerns(array $filters): array
+    {
+        return PersonConcern::query()
+            ->whereNull('resolved_at')
+            ->whereIn('person_id', $this->voters($filters)->select('people.id'))
+            ->selectRaw('concern, count(*) as total')
+            ->groupBy('concern')
+            ->orderByRaw('count(*) desc')
+            ->toBase()
+            ->get()
+            ->map(fn (object $row): array => ['concern' => $row->concern, 'label' => Concern::from($row->concern)->label(), 'total' => (int) $row->total])
+            ->all();
     }
 
     /**

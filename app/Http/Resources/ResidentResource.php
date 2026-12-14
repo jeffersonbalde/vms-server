@@ -32,6 +32,7 @@ class ResidentResource extends JsonResource
             'affiliation' => $isVoter ? $this->affiliation?->value : null,
             'isLeader' => $this->is_leader,
             'visited' => $isVoter && $this->visited_at !== null,
+            'followUpOn' => $isVoter ? $this->follow_up_on?->toDateString() : null,
         ];
     }
 }

@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\Concern;
 use App\Enums\Education;
 use App\Enums\IncomeLevel;
 use App\Enums\UserRole;
+use App\Enums\VisitResult;
 use App\Models\ActivityLog;
 use App\Models\Municipality;
 use App\Models\Person;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Inertia\Inertia;
 
 /**
@@ -20,7 +23,7 @@ class VoterRecord
     /** The most history entries one record page shows. */
     public const HISTORY_LIMIT = 20;
 
-    public function __construct(private HouseholdLinker $households, private GovernmentPrograms $programs) {}
+    public function __construct(private HouseholdLinker $households, private GovernmentPrograms $programs, private VisitLog $visits) {}
 
     /**
      * What every record page needs, whichever list it was opened from.
@@ -33,6 +36,8 @@ class VoterRecord
             'record' => $this->details($person),
             'household' => $this->household($person, $viewer),
             'history' => $this->history($person),
+            'trail' => $this->trail($person),
+            'visitChoices' => $this->visitChoices(),
             'editChoices' => Inertia::optional(fn (): array => $this->editChoices($viewer)),
         ];
     }
@@ -175,6 +180,26 @@ class VoterRecord
         }
 
         return collect($personIds)->mapWithKeys(fn (int $id): array => [$id => $groups[$root($id)]])->all();
+    }
+
+    /**
+     * The visits, needs and affiliation changes shown under a record.
+     *
+     * @return array<string, mixed>
+     */
+    public function trail(Person $person): array
+    {
+        return $this->visits->trails(new EloquentCollection([$person]))[$person->id];
+    }
+
+    /**
+     * What a visit can be recorded as, and the needs that can be noted.
+     *
+     * @return array{results: list<array{value: string, label: string}>, concerns: list<array{value: string, label: string}>}
+     */
+    public function visitChoices(): array
+    {
+        return ['results' => VisitResult::options(), 'concerns' => Concern::options()];
     }
 
     /**

@@ -1,7 +1,7 @@
 import { AreaBoard, type Area, type LadderRow } from '@/components/area-board';
 import { Bars, number, percentLabel, Progress, SplitBar, total, type Counts, type Group } from '@/components/dashboard-charts';
 import VmsLayout from '@/layouts/app/vms-layout';
-import { type Level } from '@/lib/master-list';
+import { levelColor, levelOf, type Level } from '@/lib/master-list';
 import { cn } from '@/lib/utils';
 import { Head, Link, router } from '@inertiajs/react';
 import { type ReactNode } from 'react';
@@ -26,6 +26,9 @@ interface Details {
     visits: { total: number; done: number }[];
     neutral: { total: number; people: (PersonRow & { age: number | null })[] };
     leaders: { total: number; rows: (PersonRow & { members: number; counts: Counts })[] };
+    switches: { days: number; total: number; rows: { from: number; to: number; total: number }[] };
+    concerns: { concern: string; label: string; total: number }[];
+    followUps: number;
 }
 
 interface DashboardProps {
@@ -113,7 +116,18 @@ function DetailsLoading() {
     );
 }
 
-function MoreDetails({ details, groups }: { details: Details; groups: Group[] }) {
+function LevelName({ levels, value }: { levels: Level[]; value: number }) {
+    const level = levelOf(levels, value);
+
+    return (
+        <span className="inline-flex items-center gap-1.5 font-semibold">
+            <i className="size-2.5 shrink-0 rounded-[2px]" style={{ background: level ? levelColor(level) : '#b6bfcc' }} />
+            {level?.label ?? 'No status'}
+        </span>
+    );
+}
+
+function MoreDetails({ details, groups, levels }: { details: Details; groups: Group[]; levels: Level[] }) {
     // Neutral is always the last group.
     const neutral = groups[groups.length - 1];
     const neutralVoters = details.visits[groups.length - 1].total;
@@ -162,6 +176,41 @@ function MoreDetails({ details, groups }: { details: Details; groups: Group[] })
                                 </RecordRow>
                             ))}
                         </Table>
+                    )}
+                </Panel>
+            </div>
+
+            <div className="mb-3 grid gap-3 lg:grid-cols-2">
+                <Panel
+                    title="Changed sides lately"
+                    subtitle={`Voters who moved to another group in the last ${details.switches.days} days${details.switches.total ? ` · ${number(details.switches.total)} in all` : ''}`}
+                >
+                    {details.switches.rows.length === 0 ? (
+                        <p className="text-vms-mute text-xs">Nobody has changed sides in this time.</p>
+                    ) : (
+                        <Table head={[{ label: 'From' }, { label: 'To' }, { label: 'Voters', right: true }]}>
+                            {details.switches.rows.map((row) => (
+                                <tr key={`${row.from}-${row.to}`} className="border-vms-line h-8 border-b whitespace-nowrap last:border-b-0">
+                                    <td className="px-2">
+                                        <LevelName levels={levels} value={row.from} />
+                                    </td>
+                                    <td className="px-2">
+                                        <LevelName levels={levels} value={row.to} />
+                                    </td>
+                                    <td className="px-2 text-right tabular-nums">{number(row.total)}</td>
+                                </tr>
+                            ))}
+                        </Table>
+                    )}
+                </Panel>
+                <Panel
+                    title="What households need"
+                    subtitle={`Needs noted on visits and not yet resolved${details.followUps ? ` · ${number(details.followUps)} to come back to` : ''}`}
+                >
+                    {details.concerns.length === 0 ? (
+                        <p className="text-vms-mute text-xs">No open need has been noted yet.</p>
+                    ) : (
+                        <Bars rows={details.concerns} />
                     )}
                 </Panel>
             </div>
@@ -282,7 +331,8 @@ export default function Dashboard({ filters, levels, groups, area, ladder, detai
                 )}
             </section>
 
-            {voters > 0 && (details ? <MoreDetails details={reordered(details)} groups={secondGroupFirst(groups)} /> : <DetailsLoading />)}
+            {voters > 0 &&
+                (details ? <MoreDetails details={reordered(details)} groups={secondGroupFirst(groups)} levels={levels} /> : <DetailsLoading />)}
         </VmsLayout>
     );
 }

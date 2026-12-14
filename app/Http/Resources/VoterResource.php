@@ -29,6 +29,7 @@ class VoterResource extends JsonResource
             // The edit form's values stay on the server until the app can edit.
             'record' => ['id' => $this->id, ...Arr::except($record->details($this->resource), ['form'])],
             'household' => $record->household($this->resource, $request->user()),
+            'trail' => $record->trail($this->resource),
             'levels' => app(AffiliationLevels::class)->all(),
         ];
     }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\ListController;
 use App\Http\Controllers\Api\V1\PurokController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SnapshotController;
+use App\Http\Controllers\Api\V1\VisitController;
 use App\Http\Controllers\Api\V1\VoterController;
 use App\Http\Controllers\Api\V1\VoterRegistrationController;
 use App\Http\Middleware\EnsureAppAccount;
@@ -29,6 +30,8 @@ Route::prefix('v1')->name('api.')->group(function () {
                 Route::get('voters/{person:uuid}/edit', [VoterController::class, 'edit'])->name('voters.edit');
                 Route::put('voters/{person:uuid}', [VoterController::class, 'update'])->name('voters.update');
                 Route::post('voters/{person:uuid}/visit', [VoterController::class, 'updateVisit'])->name('voters.visit');
+                Route::post('voters/{person:uuid}/visits', [VisitController::class, 'store'])->name('voters.visits.store');
+                Route::post('voters/{person:uuid}/concerns/{concern}/resolve', [VisitController::class, 'resolve'])->name('voters.concerns.resolve');
             });
         });
 

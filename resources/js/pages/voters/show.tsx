@@ -2,6 +2,7 @@ import HouseholdChart from '@/components/household-chart';
 import HouseholdLinkBox from '@/components/household-link-box';
 import Section, { buttonClass } from '@/components/page-section';
 import PersonFigure from '@/components/person-figure';
+import VisitTrail, { type Trail, type VisitChoices } from '@/components/visit-trail';
 import { EditBar, editRows, type EditChoices, type VoterForm } from '@/components/voter-edit-fields';
 import VmsLayout from '@/layouts/app/vms-layout';
 import { relationOf, type Member } from '@/lib/household';
@@ -60,6 +61,8 @@ interface RecordPageProps {
     record: VoterRecord;
     household: Member[];
     history: HistoryEntry[];
+    trail: Trail;
+    visitChoices: VisitChoices;
     levels: Level[];
     list: ListPosition;
     editChoices?: EditChoices;
@@ -110,7 +113,7 @@ function Affiliation({ level, fallback }: { level: Level | null; fallback: strin
     );
 }
 
-export default function VoterRecordPage({ record, household, history, levels, list, editChoices, saved }: RecordPageProps) {
+export default function VoterRecordPage({ record, household, history, trail, visitChoices, levels, list, editChoices, saved }: RecordPageProps) {
     const [mode, setMode] = useState<'chart' | 'list'>('chart');
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState(saved ? `${saved.name} was saved and added to the Master List.` : '');
@@ -492,6 +495,8 @@ export default function VoterRecordPage({ record, household, history, levels, li
                         </div>
                     )}
                 </Section>
+
+                <VisitTrail uuid={record.uuid} isVoter={record.isVoter} trail={trail} choices={visitChoices} levels={levels} />
 
                 <Section title="History">
                     {history.length === 0 ? (

@@ -10,6 +10,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VoterController;
 use App\Http\Controllers\VoterLinkController;
 use App\Http\Controllers\VoterRegistrationController;
+use App\Http\Controllers\VoterVisitController;
 use Illuminate\Support\Facades\Route;
 
 // There is no public front page. Guests are sent on to the login page.
@@ -77,6 +78,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('voters/{person:uuid}/household', [VoterRegistrationController::class, 'household'])->name('voters.household');
         Route::put('voters/{person:uuid}', [VoterController::class, 'update'])->name('voters.update');
         Route::post('voters/{person:uuid}/visit', [VoterController::class, 'updateVisit'])->name('voters.visit');
+        Route::post('voters/{person:uuid}/visits', [VoterVisitController::class, 'store'])->name('voters.visits.store');
+        Route::post('voters/{person:uuid}/concerns/{concern}/resolve', [VoterVisitController::class, 'resolve'])->name('voters.concerns.resolve');
         Route::get('voters/{person:uuid}/relatives', [VoterLinkController::class, 'index'])->name('voters.relatives');
         Route::post('voters/{person:uuid}/links', [VoterLinkController::class, 'store'])->name('voters.links.store');
         Route::delete('voters/{person:uuid}/links/{relative:uuid}', [VoterLinkController::class, 'destroy'])
