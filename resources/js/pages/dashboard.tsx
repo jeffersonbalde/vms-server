@@ -29,6 +29,7 @@ interface Details {
     switches: { days: number; total: number; rows: { from: number; to: number; total: number }[] };
     concerns: { concern: string; label: string; total: number }[];
     followUps: number;
+    sectors: { sector: string; label: string; total: number; done: number }[];
 }
 
 interface DashboardProps {
@@ -127,7 +128,24 @@ function LevelName({ levels, value }: { levels: Level[]; value: number }) {
     );
 }
 
-function MoreDetails({ details, groups, levels }: { details: Details; groups: Group[]; levels: Level[] }) {
+/** The Master List narrowed to a sector, inside the area on show. */
+function sectorUrl(sector: string, filters: Filters, toVisit: boolean): string {
+    const query = new URLSearchParams({ sector });
+
+    for (const key of ['municipality', 'barangay', 'purok'] as const) {
+        if (filters[key] !== null) {
+            query.set(key, String(filters[key]));
+        }
+    }
+
+    if (toVisit) {
+        query.set('visit', '0');
+    }
+
+    return `/voters?${query.toString()}`;
+}
+
+function MoreDetails({ details, groups, levels, filters }: { details: Details; groups: Group[]; levels: Level[]; filters: Filters }) {
     // Neutral is always the last group.
     const neutral = groups[groups.length - 1];
     const neutralVoters = details.visits[groups.length - 1].total;
@@ -212,6 +230,40 @@ function MoreDetails({ details, groups, levels }: { details: Details; groups: Gr
                     ) : (
                         <Bars rows={details.concerns} />
                     )}
+                </Panel>
+            </div>
+
+            <div className="mb-3 grid gap-3">
+                <Panel title="Sectors" subtitle="Voters who may need special attention, and how many are still to be visited">
+                    <Table
+                        head={[
+                            { label: 'Sector' },
+                            { label: 'Voters', right: true },
+                            { label: 'Visited', right: true },
+                            { label: 'To visit', right: true },
+                        ]}
+                    >
+                        {details.sectors.map((row) => (
+                            <tr key={row.sector} className="border-vms-line h-8 border-b whitespace-nowrap last:border-b-0">
+                                <td className="px-2">
+                                    <Link href={sectorUrl(row.sector, filters, false)} className="font-semibold hover:underline">
+                                        {row.label}
+                                    </Link>
+                                </td>
+                                <td className="px-2 text-right tabular-nums">{number(row.total)}</td>
+                                <td className="px-2 text-right tabular-nums">{number(row.done)}</td>
+                                <td className="px-2 text-right tabular-nums">
+                                    {row.total - row.done > 0 ? (
+                                        <Link href={sectorUrl(row.sector, filters, true)} className="font-semibold hover:underline">
+                                            {number(row.total - row.done)}
+                                        </Link>
+                                    ) : (
+                                        0
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                    </Table>
                 </Panel>
             </div>
 
@@ -332,7 +384,11 @@ export default function Dashboard({ filters, levels, groups, area, ladder, detai
             </section>
 
             {voters > 0 &&
-                (details ? <MoreDetails details={reordered(details)} groups={secondGroupFirst(groups)} levels={levels} /> : <DetailsLoading />)}
+                (details ? (
+                    <MoreDetails details={reordered(details)} groups={secondGroupFirst(groups)} levels={levels} filters={filters} />
+                ) : (
+                    <DetailsLoading />
+                ))}
         </VmsLayout>
     );
 }

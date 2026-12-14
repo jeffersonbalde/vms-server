@@ -1,7 +1,7 @@
 import { ChoiceButtons, control, Row } from '@/components/form-row';
 import { HouseholdMembers, ResidentSearch, type Resident } from '@/components/household-picker';
 import Section, { buttonClass } from '@/components/page-section';
-import { ageFrom, type EditChoices } from '@/components/voter-edit-fields';
+import { ageFrom, SectorPicker, type EditChoices } from '@/components/voter-edit-fields';
 import VmsLayout from '@/layouts/app/vms-layout';
 import { levelColor, type Level } from '@/lib/master-list';
 import { cn } from '@/lib/utils';
@@ -46,6 +46,7 @@ type NewVoter = {
     income_level: string;
     education: string;
     government_program: string;
+    sectors: string[];
     uses_social_media: boolean;
     has_consent: boolean;
     different_person: boolean;
@@ -70,6 +71,7 @@ const blank: NewVoter = {
     income_level: '',
     education: '',
     government_program: '',
+    sectors: [],
     uses_social_media: false,
     has_consent: false,
     different_person: false,
@@ -454,6 +456,9 @@ export default function AddVoter({ levels, choices, saved }: AddVoterProps) {
                     {select('income_level', 'Income level', choices.incomeLevels)}
                     {select('education', 'Education', choices.educationLevels)}
                     {select('government_program', 'Government program', choices.programs)}
+                    <Row label="Sectors" error={errors.sectors}>
+                        <SectorPicker label="Sectors" value={data.sectors} options={choices.sectors} onChange={(sectors) => change({ sectors })} />
+                    </Row>
                     <Row label="Uses social media" htmlFor="uses_social_media">
                         <select
                             id="uses_social_media"

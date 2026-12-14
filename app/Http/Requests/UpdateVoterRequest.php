@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Education;
 use App\Enums\IncomeLevel;
+use App\Enums\Sector;
 use App\Enums\Sex;
 use App\Enums\UserRole;
 use App\Models\Barangay;
@@ -66,6 +67,8 @@ class UpdateVoterRequest extends FormRequest
             'education' => ['present', 'nullable', Rule::enum(Education::class)],
             'government_program' => ['present', 'nullable', 'integer', Rule::in(array_column(app(GovernmentPrograms::class)->options(), 'value'))],
             'affiliation' => ['present', 'nullable', Rule::in(app(AffiliationLevels::class)->values())],
+            'sectors' => ['sometimes', 'array'],
+            'sectors.*' => ['string', Rule::in(Sector::storedValues())],
             'is_active_voter' => ['required', 'boolean'],
             'uses_social_media' => ['required', 'boolean'],
             'is_leader' => ['required', 'boolean'],

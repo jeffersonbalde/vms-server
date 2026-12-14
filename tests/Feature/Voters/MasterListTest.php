@@ -60,6 +60,7 @@ it('lists recorded people with their place and affiliation', function () {
                 'isVoter' => true,
                 'status' => null,
                 'visited' => true,
+                'sectors' => [],
             ]));
 });
 

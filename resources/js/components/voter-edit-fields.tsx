@@ -16,6 +16,7 @@ export type VoterForm = {
     income_level: number | null;
     education: number | null;
     government_program: number | null;
+    sectors: string[];
     affiliation: number | null;
     is_active_voter: boolean;
     uses_social_media: boolean;
@@ -36,6 +37,7 @@ export interface EditChoices {
     incomeLevels: Choice[];
     educationLevels: Choice[];
     programs: Choice[];
+    sectors: { value: string; label: string }[];
 }
 
 export type Errors = Partial<Record<keyof VoterForm, string>>;
@@ -164,6 +166,45 @@ function Choices({
                 </option>
             ))}
         </Select>
+    );
+}
+
+/** The sectors a person can be ticked under, as buttons that switch on and off. */
+export function SectorPicker({
+    label,
+    value,
+    options,
+    onChange,
+}: {
+    label: string;
+    value: string[];
+    options: { value: string; label: string }[];
+    onChange: (value: string[]) => void;
+}) {
+    return (
+        <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+            {options.map((option) => {
+                const on = value.includes(option.value);
+
+                return (
+                    <label
+                        key={option.value}
+                        className={cn(
+                            'inline-flex cursor-pointer items-center rounded border px-1.5 py-0.5 text-[12px] leading-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-1',
+                            on ? 'border-vms-slate bg-vms-slate text-white' : 'border-vms-line2 hover:bg-vms-soft bg-white',
+                        )}
+                    >
+                        <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={on}
+                            onChange={() => onChange(on ? value.filter((chosen) => chosen !== option.value) : [...value, option.value])}
+                        />
+                        {option.label}
+                    </label>
+                );
+            })}
+        </div>
     );
 }
 
@@ -308,6 +349,7 @@ export function editRows(
                     onChange={(value) => change({ government_program: value })}
                 />,
             ],
+            ['Sectors', <SectorPicker label="Sectors" value={form.sectors} options={choices.sectors} onChange={(sectors) => change({ sectors })} />],
             [
                 'Community leader',
                 voter ? <YesNo label="Community leader" value={form.is_leader} onChange={(value) => change({ is_leader: value })} /> : 'No',

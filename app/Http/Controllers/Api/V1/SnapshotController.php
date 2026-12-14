@@ -39,7 +39,7 @@ class SnapshotController extends Controller
                     'municipality' => $user->barangay?->municipality->name,
                 ],
                 'choices' => [
-                    ...Arr::only($records->editChoices($user), ['incomeLevels', 'educationLevels', 'programs']),
+                    ...Arr::only($records->editChoices($user), ['incomeLevels', 'educationLevels', 'programs', 'sectors']),
                     'levels' => $levels->all(),
                     ...$records->visitChoices(),
                 ],

@@ -19,6 +19,7 @@ interface Voter {
     isVoter: boolean;
     status: string | null;
     visited: boolean;
+    sectors: string[];
 }
 
 interface Place {
@@ -32,6 +33,7 @@ interface MasterListProps {
     counts: { all: number; levels: Record<number, number> };
     options: { municipalities: Place[]; barangays: Place[]; puroks: string[] };
     voters: { rows: Voter[]; total: number; from: number; to: number; lastPage: number };
+    sectors: { value: string; label: string }[];
 }
 
 const columns = [
@@ -44,11 +46,11 @@ const columns = [
     { key: 'visit', label: 'Monitoring' },
 ];
 
-const noFilters: Partial<Filters> = { q: '', municipality: null, barangay: null, purok: null, visit: null, level: null, page: 1 };
+const noFilters: Partial<Filters> = { q: '', municipality: null, barangay: null, purok: null, visit: null, sector: null, level: null, page: 1 };
 
 const number = (value: number) => value.toLocaleString('en-US');
 
-export default function MasterList({ filters, levels, counts, options, voters }: MasterListProps) {
+export default function MasterList({ filters, levels, counts, options, voters, sectors }: MasterListProps) {
     const { search, loading, show, type, clear, sortBy } = useListFilters('/voters', filters, noFilters);
     const { notice, copying, copy } = useCopyRows('/voters/copy', filters);
 
@@ -60,7 +62,8 @@ export default function MasterList({ filters, levels, counts, options, voters }:
     };
 
     const filtered =
-        Boolean(filters.q) || [filters.municipality, filters.barangay, filters.purok, filters.visit, filters.level].some((v) => v !== null);
+        Boolean(filters.q) ||
+        [filters.municipality, filters.barangay, filters.purok, filters.visit, filters.sector, filters.level].some((v) => v !== null);
     const strip = [
         { value: null as number | null, label: 'All voters', total: counts.all, color: null as string | null },
         ...levels.map((level) => ({ value: level.value, label: level.label, total: counts.levels[level.value], color: levelColor(level) })),
@@ -158,6 +161,14 @@ export default function MasterList({ filters, levels, counts, options, voters }:
                         <option value="1">Visited</option>
                         <option value="0">For visit</option>
                     </FilterSelect>
+                    <FilterSelect label="Sector" value={filters.sector} onChange={(value) => show({ sector: value || null })}>
+                        <option value="">Any sector</option>
+                        {sectors.map((sector) => (
+                            <option key={sector.value} value={sector.value}>
+                                {sector.label}
+                            </option>
+                        ))}
+                    </FilterSelect>
                 </div>
 
                 <div className="text-vms-mute flex items-center gap-3 px-2.5 pb-2 text-xs">
@@ -179,6 +190,7 @@ export default function MasterList({ filters, levels, counts, options, voters }:
                                 {columns.map((column) => (
                                     <SortHeader key={column.key} column={column} filters={filters} onSort={sortBy} />
                                 ))}
+                                <th className="px-2.5 font-semibold whitespace-nowrap">Sectors</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -227,6 +239,9 @@ export default function MasterList({ filters, levels, counts, options, voters }:
                                             ) : (
                                                 'For visit'
                                             )}
+                                        </td>
+                                        <td className={cn('px-2.5', voter.sectors.length === 0 && 'text-vms-mute')}>
+                                            {voter.sectors.length > 0 ? voter.sectors.join(', ') : '—'}
                                         </td>
                                     </tr>
                                 );

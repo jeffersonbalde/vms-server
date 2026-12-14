@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Sector;
 use App\Http\Requests\MasterListRequest;
 use App\Http\Requests\UpdateVoterRequest;
 use App\Models\ActivityLog;
@@ -34,6 +35,7 @@ class VoterController extends Controller
             'levels' => $levels->all(),
             'counts' => $list->counts($filters),
             'options' => $list->options($filters),
+            'sectors' => Sector::filters(),
             'voters' => [
                 'rows' => $people->map(fn (Person $person): array => $this->row($person))->all(),
                 'total' => $total,
@@ -108,6 +110,7 @@ class VoterController extends Controller
                 $row['municipality'],
                 $row['isVoter'] ? ($labels[$row['affiliation']] ?? '') : $row['status'],
                 $row['isVoter'] ? ($row['visited'] ? 'Visited' : 'For visit') : '',
+                implode(', ', $row['sectors']),
             ]);
         });
 
@@ -117,14 +120,14 @@ class VoterController extends Controller
         ]);
 
         return response()->json([
-            'header' => ['No.', 'Name', 'Phone', 'Age', 'Barangay', 'Purok', 'Municipality', 'Affiliation', 'Monitoring'],
+            'header' => ['No.', 'Name', 'Phone', 'Age', 'Barangay', 'Purok', 'Municipality', 'Affiliation', 'Monitoring', 'Sectors'],
             'rows' => $rows,
             'truncated' => $truncated,
         ]);
     }
 
     /**
-     * @return array{id: int, uuid: string, name: string, contact: string|null, age: int|null, barangay: string, municipality: string, affiliation: int|null, isVoter: bool, status: string|null, visited: bool}
+     * @return array{id: int, uuid: string, name: string, contact: string|null, age: int|null, barangay: string, municipality: string, affiliation: int|null, isVoter: bool, status: string|null, visited: bool, sectors: list<string>}
      */
     private function row(Person $person): array
     {
@@ -142,6 +145,7 @@ class VoterController extends Controller
             'isVoter' => $isVoter,
             'status' => $isVoter ? null : ($person->is_deceased ? 'Deceased' : 'Under 18'),
             'visited' => $isVoter && $person->visited_at !== null,
+            'sectors' => array_map(fn (Sector $sector): string => $sector->label(), $person->sectorList()),
         ];
     }
 }

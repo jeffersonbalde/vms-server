@@ -35,6 +35,7 @@ interface VoterRecord {
     income: string | null;
     education: string | null;
     program: string | null;
+    sectors: { value: string; label: string }[];
     consentedAt: string | null;
     visitedAt: string | null;
     form: VoterForm;
@@ -369,6 +370,7 @@ export default function VoterRecordPage({ record, household, history, trail, vis
                                 ['Income level', record.income ?? NOT_RECORDED],
                                 ['Education', record.education ?? NOT_RECORDED],
                                 ["Gov't program", record.program ?? NOT_RECORDED],
+                                ['Sectors', record.sectors.length > 0 ? record.sectors.map((sector) => sector.label).join(', ') : 'None'],
                                 ['Community leader', record.isLeader ? 'Yes' : 'No'],
                                 ['Data consent', record.consentedAt ? 'Recorded' : 'Pending'],
                             ]

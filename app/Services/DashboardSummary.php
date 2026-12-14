@@ -6,6 +6,7 @@ use App\Enums\Affiliation;
 use App\Enums\Concern;
 use App\Enums\Education;
 use App\Enums\IncomeLevel;
+use App\Enums\Sector;
 use App\Enums\UserRole;
 use App\Models\AffiliationChange;
 use App\Models\Barangay;
@@ -130,6 +131,24 @@ class DashboardSummary
     }
 
     /**
+     * The chosen area and every area above it, from the highest one this
+     * account can see, with no counts.
+     *
+     * @param  Filters  $filters
+     * @return list<array{level: string, name: string, area: array<string, int|string|null>}>
+     */
+    public function trail(array $filters): array
+    {
+        $rows = [];
+
+        for ($level = $this->highest(); $level <= $this->deepest($filters); $level++) {
+            $rows[] = ['level' => self::LEVELS[$level], 'name' => $this->nameAt($level, $filters), 'area' => $this->areaOf($filters, $level)];
+        }
+
+        return $rows;
+    }
+
+    /**
      * What the area at a level is called.
      *
      * @param  Filters  $filters
@@ -151,7 +170,7 @@ class DashboardSummary
      * none.
      *
      * @param  Filters  $filters
-     * @return array{level: string|null, rows: list<array{name: string, total: int, counts: list<int>, area: array<string, int|string|null>|null}>, silent: int}
+     * @return array{level: string|null, rows: list<array{name: string, total: int, counts: list<int>, visited: int, area: array<string, int|string|null>|null}>, silent: int}
      */
     public function children(array $filters, ?int $parent = null): array
     {
@@ -173,7 +192,7 @@ class DashboardSummary
         };
 
         $query = $this->voters($filters)
-            ->selectRaw("{$id} as place_id, {$name} as place_name, {$this->levelColumns()}")
+            ->selectRaw("{$id} as place_id, {$name} as place_name, {$this->levelColumns()}, count(people.visited_at) as visited")
             ->groupBy(array_values(array_unique([$id, $name])));
 
         match ($level) {
@@ -194,6 +213,7 @@ class DashboardSummary
                 },
                 'total' => array_sum($counts),
                 'counts' => $counts,
+                'visited' => (int) $row->visited,
                 'area' => $place === null ? null : [...$base, $choice => $place],
             ];
         })->all();
@@ -202,7 +222,7 @@ class DashboardSummary
             // Both districts are always shown, even one with no records yet.
             $rows = array_map(
                 fn (int $district): array => collect($rows)->firstWhere('name', "District {$district}")
-                    ?? ['name' => "District {$district}", 'total' => 0, 'counts' => array_fill(0, count($this->levels->all()), 0), 'area' => [...$base, 'district' => $district]],
+                    ?? ['name' => "District {$district}", 'total' => 0, 'counts' => array_fill(0, count($this->levels->all()), 0), 'visited' => 0, 'area' => [...$base, 'district' => $district]],
                 [1, 2],
             );
         }
@@ -243,7 +263,23 @@ class DashboardSummary
             'switches' => $this->switches($filters),
             'concerns' => $this->concerns($filters),
             'followUps' => $this->voters($filters)->where('people.follow_up_on', '<=', today())->count(),
+            'sectors' => $this->sectors($filters),
         ];
+    }
+
+    /**
+     * Voters of each sector, and how many of them were already visited.
+     *
+     * @param  Filters  $filters
+     * @return list<array{sector: string, label: string, total: int, done: int}>
+     */
+    private function sectors(array $filters): array
+    {
+        return array_map(function (Sector $sector) use ($filters): array {
+            $row = $this->voters($filters)->inSector($sector)->toBase()->selectRaw('count(*) as total, count(people.visited_at) as done')->first();
+
+            return ['sector' => $sector->value, 'label' => $sector->label(), 'total' => (int) $row->total, 'done' => (int) $row->done];
+        }, Sector::cases());
     }
 
     /**

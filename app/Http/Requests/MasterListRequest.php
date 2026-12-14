@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Sector;
 use App\Services\MasterList;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,6 +23,7 @@ class MasterListRequest extends FormRequest
             'barangay' => ['nullable', 'integer'],
             'purok' => ['nullable', 'string', 'max:30'],
             'visit' => ['nullable', Rule::in(['0', '1', 0, 1])],
+            'sector' => ['nullable', Rule::enum(Sector::class)],
             'level' => ['nullable', 'integer', 'between:0,4'],
             'sort' => ['nullable', Rule::in(MasterList::SORTS)],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
@@ -34,7 +36,7 @@ class MasterListRequest extends FormRequest
     /**
      * Every filter with its default filled in.
      *
-     * @return array{q: string, municipality: int|null, barangay: int|null, purok: string|null, visit: string|null, level: int|null, sort: string, direction: string, per_page: string, page: int}
+     * @return array{q: string, municipality: int|null, barangay: int|null, purok: string|null, visit: string|null, sector: string|null, level: int|null, sort: string, direction: string, per_page: string, page: int}
      */
     public function filters(): array
     {
@@ -47,6 +49,7 @@ class MasterListRequest extends FormRequest
             'barangay' => $number('barangay'),
             'purok' => isset($input['purok']) ? (string) $input['purok'] : null,
             'visit' => isset($input['visit']) ? (string) $input['visit'] : null,
+            'sector' => isset($input['sector']) ? (string) $input['sector'] : null,
             'level' => $number('level'),
             'sort' => $input['sort'] ?? 'name',
             'direction' => $input['direction'] ?? 'asc',

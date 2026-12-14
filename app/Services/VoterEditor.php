@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Affiliation;
 use App\Enums\Relation;
+use App\Enums\Sector;
 use App\Exceptions\InvalidHouseholdLink;
 use App\Models\ActivityLog;
 use App\Models\Person;
@@ -29,6 +30,7 @@ class VoterEditor
         'income_level' => 'Income level',
         'education' => 'Education',
         'government_program' => "Gov't program",
+        'sectors' => 'Sectors',
         'is_active_voter' => 'Voting status',
         'uses_social_media' => 'Social media',
         'affiliation' => 'Affiliation',
@@ -49,6 +51,7 @@ class VoterEditor
         $person->fill([
             ...collect($input)->except('has_consent')->all(),
             'recorded_age' => $input['birthdate'] ? null : $input['recorded_age'],
+            ...(array_key_exists('sectors', $input) ? ['sectors' => Sector::normalize($input['sectors'])] : []),
             'consented_at' => $input['has_consent'] ? ($person->consented_at ?? now()) : null,
         ]);
 

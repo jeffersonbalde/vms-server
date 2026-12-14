@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Relation;
+use App\Enums\Sector;
 use App\Exceptions\InvalidHouseholdLink;
 use App\Models\ActivityLog;
 use App\Models\Person;
@@ -51,6 +52,7 @@ class VoterRegistrar
             $person = new Person([
                 ...Arr::only($input, [...self::DETAILS, 'uuid']),
                 'recorded_age' => $input['birthdate'] ? null : $input['recorded_age'],
+                'sectors' => Sector::normalize($input['sectors'] ?? null),
                 'consented_at' => now(),
             ]);
             $person->affiliation = $person->isVoter() ? $input['affiliation'] : null;

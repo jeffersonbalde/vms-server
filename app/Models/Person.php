@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Affiliation;
 use App\Enums\Education;
 use App\Enums\IncomeLevel;
+use App\Enums\Sector;
 use App\Enums\Sex;
 use App\Enums\UserRole;
 use Database\Factories\PersonFactory;
@@ -52,6 +53,7 @@ class Person extends Model
         'income_level',
         'education',
         'government_program',
+        'sectors',
         'uses_social_media',
         'is_active_voter',
         'affiliation',
@@ -89,6 +91,7 @@ class Person extends Model
             'income_level' => IncomeLevel::class,
             'education' => Education::class,
             'government_program' => 'integer',
+            'sectors' => 'array',
             'affiliation' => Affiliation::class,
             'uses_social_media' => 'boolean',
             'is_active_voter' => 'boolean',
@@ -185,6 +188,37 @@ class Person extends Model
             : 'timestampdiff(year, people.birthdate, curdate())';
 
         return "coalesce({$fromBirthdate}, people.recorded_age)";
+    }
+
+    /**
+     * The sectors this person belongs to, as people read them: the ones ticked
+     * on the record, with senior citizen added from the age.
+     *
+     * @return list<Sector>
+     */
+    public function sectorList(): array
+    {
+        $ticked = array_map(Sector::from(...), $this->sectors ?? []);
+        $senior = $this->age !== null && $this->age >= Sector::SENIOR_AGE ? [Sector::Senior] : [];
+
+        return [...$senior, ...$ticked];
+    }
+
+    /**
+     * People who belong to one sector.
+     *
+     * @param  Builder<Person>  $query
+     */
+    #[Scope]
+    protected function inSector(Builder $query, Sector $sector): void
+    {
+        if ($sector === Sector::Senior) {
+            $query->whereRaw(self::ageExpression().' >= ?', [Sector::SENIOR_AGE]);
+
+            return;
+        }
+
+        $query->whereJsonContains('people.sectors', $sector->value);
     }
 
     public function isMinor(): bool

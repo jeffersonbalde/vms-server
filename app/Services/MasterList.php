@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Sector;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\Person;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Finds the people shown on the Master List.
  *
- * @phpstan-type Filters array{q: string, municipality: int|null, barangay: int|null, purok: string|null, visit: string|null, level: int|null, sort: string, direction: string, per_page: string, page: int, program?: string|null, district?: int|null}
+ * @phpstan-type Filters array{q: string, municipality: int|null, barangay: int|null, purok: string|null, visit: string|null, sector?: string|null, level: int|null, sort: string, direction: string, per_page: string, page: int, program?: string|null, district?: int|null}
  */
 class MasterList
 {
@@ -51,6 +52,10 @@ class MasterList
             ->when($filters['purok'], fn (Builder $query, string $purok) => $query->where('people.purok', $purok));
 
         $this->inProgram($query, $filters['program'] ?? null);
+
+        if (($filters['sector'] ?? null) !== null) {
+            $query->voters()->inSector(Sector::from($filters['sector']));
+        }
 
         if ($filters['visit'] !== null) {
             $query->voters();

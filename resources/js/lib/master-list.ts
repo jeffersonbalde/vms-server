@@ -13,6 +13,7 @@ export interface ListFilters {
 
 export interface Filters extends ListFilters {
     level: number | null;
+    sector: string | null;
 }
 
 /** The list a record was opened from; the name is also its address. */

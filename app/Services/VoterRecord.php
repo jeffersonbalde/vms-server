@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Concern;
 use App\Enums\Education;
 use App\Enums\IncomeLevel;
+use App\Enums\Sector;
 use App\Enums\UserRole;
 use App\Enums\VisitResult;
 use App\Models\ActivityLog;
@@ -64,6 +65,7 @@ class VoterRecord
             'income' => $person->income_level?->label(),
             'education' => $person->education?->label(),
             'program' => $this->programs->label($person->government_program),
+            'sectors' => array_map(fn (Sector $sector): array => ['value' => $sector->value, 'label' => $sector->label()], $person->sectorList()),
             'consentedAt' => $person->consented_at?->toIso8601String(),
             'visitedAt' => $person->visited_at?->toIso8601String(),
             'form' => $this->form($person),
@@ -88,6 +90,7 @@ class VoterRecord
             'incomeLevels' => $options(IncomeLevel::cases()),
             'educationLevels' => $options(Education::cases()),
             'programs' => $this->programs->options(),
+            'sectors' => Sector::options(),
             'purok' => $viewer->role === UserRole::PurokPresident ? $viewer->purok : null,
         ];
     }
@@ -113,6 +116,7 @@ class VoterRecord
             'income_level' => $person->income_level?->value,
             'education' => $person->education?->value,
             'government_program' => $person->government_program,
+            'sectors' => $person->sectors ?? [],
             'affiliation' => $person->affiliation?->value,
             'is_active_voter' => $person->is_active_voter,
             'uses_social_media' => $person->uses_social_media,

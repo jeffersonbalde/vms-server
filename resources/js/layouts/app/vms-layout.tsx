@@ -2,7 +2,7 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { House, Layers, LayoutDashboard, List, LogOut, Megaphone, Settings, Users, type LucideIcon } from 'lucide-react';
+import { CopyCheck, House, Layers, LayoutDashboard, List, LogOut, Map as MapIcon, Megaphone, Settings, Users, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 interface MenuItem {
@@ -18,8 +18,10 @@ const mainItems: MenuItem[] = [
     { title: 'Dashboard', icon: LayoutDashboard, url: '/dashboard' },
     { title: 'Master List', icon: List, url: '/voters' },
     { title: 'Household', icon: House, url: '/households' },
+    { title: 'Map', icon: MapIcon, url: '/map' },
     { title: 'Programs', icon: Layers, url: '/programs' },
     { title: 'Campaign', icon: Megaphone, url: '/campaign' },
+    { title: 'Duplicates', icon: CopyCheck, url: '/duplicates' },
     // Activities (/activities) and Reports (/reports) are hidden for now; their pages and routes still exist.
 ];
 
