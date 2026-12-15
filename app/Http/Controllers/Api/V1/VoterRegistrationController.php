@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\RegisterVoterRequest;
 use App\Http\Resources\ResidentResource;
 use App\Http\Resources\VoterResource;
+use App\Models\Person;
 use App\Services\AffiliationLevels;
 use App\Services\VoterRecord;
 use App\Services\VoterRegistrar;
@@ -39,6 +40,7 @@ class VoterRegistrationController extends Controller
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
+            'except' => ['nullable', 'uuid'],
         ]);
 
         return ResidentResource::collection($registrar->possibleDuplicates(
@@ -46,6 +48,7 @@ class VoterRegistrationController extends Controller
             $input['first_name'],
             $input['middle_name'] ?? null,
             $input['last_name'],
+            isset($input['except']) ? Person::query()->where('uuid', $input['except'])->first() : null,
         ));
     }
 

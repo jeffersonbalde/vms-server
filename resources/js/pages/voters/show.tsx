@@ -41,6 +41,14 @@ interface VoterRecord {
     form: VoterForm;
 }
 
+interface Duplicate {
+    uuid: string;
+    name: string;
+    age: number | null;
+    barangay: string;
+    municipality: string;
+}
+
 interface HistoryEntry {
     id: number;
     at: string | null;
@@ -130,9 +138,50 @@ export default function VoterRecordPage({ record, household, history, trail, vis
     const [removals, setRemovals] = useState(0);
     const form = useForm<VoterForm>(record.form);
     const spouse = focus.spouseId === null ? null : people.get(focus.spouseId);
-    const change = (changes: Partial<VoterForm>) => form.setData({ ...form.data, ...changes });
+    const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
+    const renamed = ['first_name', 'middle_name', 'last_name'] as const;
+    const change = (changes: Partial<VoterForm>) =>
+        form.setData({ ...form.data, ...changes, ...(renamed.some((field) => field in changes) ? { different_person: false } : {}) });
     const inputs = editing && choices ? editRows(form.data, form.errors, choices, change) : null;
-    const errorMessages = [...new Set(Object.values(form.errors))];
+    const { different_person: duplicateError, ...otherErrors } = form.errors;
+    const errorMessages = [...new Set(Object.values(otherErrors))];
+    const first = (form.data.first_name ?? '').trim();
+    const middle = (form.data.middle_name ?? '').trim();
+    const last = (form.data.last_name ?? '').trim();
+    const sameName = (a: string | null, b: string) => (a ?? '').trim().toLowerCase() === b.toLowerCase();
+    const nameChanged = !sameName(record.form.first_name, first) || !sameName(record.form.last_name, last);
+
+    // A name that now belongs to someone else on the list is shown while typing; saving checks again.
+    useEffect(() => {
+        if (!editing || !nameChanged || !first || !last) {
+            setDuplicates([]);
+
+            return;
+        }
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            const search = new URLSearchParams({ first_name: first, middle_name: middle, last_name: last, except: record.uuid });
+
+            try {
+                const response = await fetch(`/voters/duplicates?${search}`, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: controller.signal,
+                });
+
+                if (response.ok) {
+                    setDuplicates((await response.json()).people);
+                }
+            } catch {
+                // Aborted or offline.
+            }
+        }, 500);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [editing, nameChanged, first, middle, last, record.uuid]);
 
     useEffect(() => {
         if (editChoices) {
@@ -331,6 +380,35 @@ export default function VoterRecordPage({ record, household, history, trail, vis
                         {errorMessages.map((message) => (
                             <p key={message}>{message}</p>
                         ))}
+                    </div>
+                )}
+                {editing && (duplicates.length > 0 || duplicateError) && (
+                    <div
+                        role="alert"
+                        className="flex flex-wrap items-center gap-3 border-l-4 border-[#d99a06] bg-[#fff8e6] px-4 py-2 text-[12.5px] font-semibold text-[#7a5600]"
+                    >
+                        <div className="min-w-56 flex-1">
+                            {duplicates.length === 0
+                                ? duplicateError
+                                : duplicates.map((person) => (
+                                      <p key={person.uuid}>
+                                          Possible duplicate: {person.name}
+                                          {person.age === null ? '' : `, ${person.age},`} is already listed in {person.barangay},{' '}
+                                          {person.municipality}.{' '}
+                                          <a href={`/voters/${person.uuid}`} target="_blank" rel="noreferrer" className="text-blue-700 underline">
+                                              Open that record
+                                          </a>
+                                      </p>
+                                  ))}
+                        </div>
+                        <button
+                            type="button"
+                            aria-pressed={!!form.data.different_person}
+                            onClick={() => form.setData({ ...form.data, different_person: !form.data.different_person })}
+                            className={cn(buttonClass, form.data.different_person && 'border-vms-slate bg-vms-slate hover:bg-vms-slate text-white')}
+                        >
+                            {form.data.different_person ? '✓ Different person' : 'This is a different person'}
+                        </button>
                     </div>
                 )}
                 {editing && !choices && <p className="text-vms-mute px-4 pt-3 text-[12.5px]">Opening the form…</p>}

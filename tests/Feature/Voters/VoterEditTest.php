@@ -53,6 +53,39 @@ it('saves changes and writes what changed to the history', function () {
         ->and(ActivityLog::query()->sole()->description)->toBe('Updated: Contact, Affiliation (Neutral to Red Advocate)');
 });
 
+it('asks before a rename gives someone the name of another person on the list', function () {
+    $user = User::factory()->create();
+    $barangay = Barangay::factory()->create();
+    Person::factory()->create(['first_name' => 'Ramon', 'last_name' => 'Abad', 'middle_name' => null, 'barangay_id' => $barangay->id]);
+    $person = Person::factory()->create(['first_name' => 'Rolando', 'last_name' => 'Abad', 'barangay_id' => $barangay->id]);
+    $rename = editForm($person, ['first_name' => 'ramon', 'middle_name' => null]);
+
+    $this->actingAs($user)->put(route('voters.update', $person->uuid), $rename)->assertSessionHasErrors('different_person');
+    expect($person->fresh()->first_name)->toBe('Rolando');
+
+    $this->put(route('voters.update', $person->uuid), [...$rename, 'different_person' => true])->assertSessionHasNoErrors();
+    expect($person->fresh()->first_name)->toBe('ramon');
+});
+
+it('does not ask about a name when the name was not changed', function () {
+    $barangay = Barangay::factory()->create();
+    [$person] = Person::factory()->count(2)->create(['first_name' => 'Ramon', 'last_name' => 'Abad', 'middle_name' => null, 'barangay_id' => $barangay->id]);
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('voters.update', $person->uuid), editForm($person, ['contact_number' => '09170000002', 'middle_name' => 'Cruz']))
+        ->assertSessionHasNoErrors();
+
+    expect($person->fresh()->contact_number)->toBe('09170000002');
+});
+
+it('keeps a person from being warned about their own name', function () {
+    $person = Person::factory()->create(['first_name' => 'Ramon', 'last_name' => 'Abad', 'middle_name' => null]);
+
+    $this->actingAs(User::factory()->create())
+        ->put(route('voters.update', $person->uuid), editForm($person, ['first_name' => ' RAMON ']))
+        ->assertSessionHasNoErrors();
+});
+
 it('adds nothing to the history when nothing changed', function () {
     $person = Person::factory()->create();
 

@@ -293,6 +293,8 @@ it('shows who in the purok already has the name being typed', function () {
         ->assertJsonPath('data.0.name', 'Abad, Ramon');
     $phone->getJson(route('api.voters.duplicates', ['first_name' => 'Ramon', 'last_name' => 'Cruz']))
         ->assertJsonCount(0, 'data');
+    $phone->getJson(route('api.voters.duplicates', ['first_name' => 'Ramon', 'last_name' => 'Abad', 'except' => $this->voter->uuid]))
+        ->assertJsonCount(0, 'data');
 });
 
 it('keeps registering closed to a phone without a token', function () {
@@ -353,6 +355,21 @@ it('writes no history when nothing was changed', function () {
     asPhone($this->president)->putJson(route('api.voters.update', $this->voter->uuid), $body)->assertOk();
 
     expect(ActivityLog::query()->count())->toBe(0);
+});
+
+it('asks before an edit on the phone gives someone another person\'s name', function () {
+    Person::factory()->create(['first_name' => 'Pedro', 'last_name' => 'Abad', 'middle_name' => null, 'barangay_id' => $this->home->id, 'purok' => 1]);
+    $body = editedRecord($this->president, $this->voter, ['first_name' => 'Pedro', 'middle_name' => null]);
+
+    asPhone($this->president)
+        ->putJson(route('api.voters.update', $this->voter->uuid), $body)
+        ->assertJsonValidationErrorFor('different_person');
+    expect($this->voter->refresh()->first_name)->toBe('Ramon');
+
+    asPhone($this->president)
+        ->putJson(route('api.voters.update', $this->voter->uuid), [...$body, 'different_person' => true])
+        ->assertOk();
+    expect($this->voter->refresh()->first_name)->toBe('Pedro');
 });
 
 it('refuses a change that contradicts the family on record', function () {

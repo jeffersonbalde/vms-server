@@ -23,6 +23,8 @@ export type VoterForm = {
     is_leader: boolean;
     has_consent: boolean;
     is_deceased: boolean;
+    /** Sent once the user confirms that a name already on the list is someone else. */
+    different_person?: boolean;
 };
 
 interface Choice {

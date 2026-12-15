@@ -3,7 +3,6 @@
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\CampaignProgramController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DuplicateController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ReportController;
@@ -53,10 +52,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::post('reports/copy', [ReportController::class, 'copy'])->middleware('throttle:10,1')->name('reports.copy');
-
-    Route::get('duplicates', [DuplicateController::class, 'index'])->name('duplicates.index');
-    Route::post('duplicates/dismiss', [DuplicateController::class, 'dismiss'])->name('duplicates.dismiss');
-    Route::delete('duplicates/{person:uuid}', [DuplicateController::class, 'destroy'])->can('access-person', 'person')->name('duplicates.destroy');
 
     Route::get('households', [HouseholdController::class, 'index'])->name('households.index');
     Route::post('households/copy', [HouseholdController::class, 'copy'])->middleware('throttle:10,1')->name('households.copy');

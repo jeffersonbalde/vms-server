@@ -11,6 +11,7 @@ use App\Models\Barangay;
 use App\Models\Person;
 use App\Services\AffiliationLevels;
 use App\Services\GovernmentPrograms;
+use App\Services\VoterRegistrar;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -73,6 +74,7 @@ class UpdateVoterRequest extends FormRequest
             'uses_social_media' => ['required', 'boolean'],
             'is_leader' => ['required', 'boolean'],
             'has_consent' => ['required', 'boolean'],
+            'different_person' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -93,7 +95,8 @@ class UpdateVoterRequest extends FormRequest
     }
 
     /**
-     * A change must not contradict the family connections already recorded.
+     * A change must not contradict the family connections already recorded,
+     * and a new name must not already belong to someone else on the list.
      *
      * @return list<callable(Validator): void>
      */
@@ -125,6 +128,34 @@ class UpdateVoterRequest extends FormRequest
                     $validator->errors()->add($this->filled('birthdate') ? 'birthdate' : 'recorded_age', 'This person has a spouse on record. Remove that link before recording an age under 18.');
                 }
             },
+            function (Validator $validator): void {
+                /** @var Person $person */
+                $person = $this->route('person');
+
+                if ($validator->errors()->isNotEmpty() || $this->boolean('different_person') || ! $this->renames($person)) {
+                    return;
+                }
+
+                $matches = app(VoterRegistrar::class)->possibleDuplicates(
+                    $this->user(),
+                    $this->string('first_name')->toString(),
+                    $this->input('middle_name'),
+                    $this->string('last_name')->toString(),
+                    $person,
+                );
+
+                if ($matches->isNotEmpty()) {
+                    $validator->errors()->add('different_person', 'This name is already on the list. Check the record, or confirm that this is a different person.');
+                }
+            },
         ];
+    }
+
+    /** Whether the first or last name now differs from the one on record. */
+    private function renames(Person $person): bool
+    {
+        $same = fn (?string $recorded, ?string $typed): bool => mb_strtolower(trim((string) $recorded)) === mb_strtolower(trim((string) $typed));
+
+        return ! $same($person->first_name, $this->input('first_name')) || ! $same($person->last_name, $this->input('last_name'));
     }
 }

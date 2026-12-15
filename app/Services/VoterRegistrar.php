@@ -81,10 +81,11 @@ class VoterRegistrar
     /**
      * People in the viewer's area already listed under the same first and last
      * name. A middle name only tells two of them apart when both are recorded.
+     * The person being edited is never their own duplicate.
      *
      * @return Collection<int, Person>
      */
-    public function possibleDuplicates(User $viewer, string $firstName, ?string $middleName, string $lastName): Collection
+    public function possibleDuplicates(User $viewer, string $firstName, ?string $middleName, string $lastName, ?Person $except = null): Collection
     {
         $literal = fn (string $text): string => addcslashes($text, '%_\\');
 
@@ -92,6 +93,7 @@ class VoterRegistrar
             ->with('barangay.municipality')
             ->withinAreaOf($viewer)
             ->where('is_placeholder', false)
+            ->when($except, fn (Builder $query) => $query->whereKeyNot($except->id))
             ->whereLike('first_name', $literal($firstName))
             ->whereLike('last_name', $literal($lastName))
             ->when($middleName, fn (Builder $query) => $query->where(function (Builder $query) use ($literal, $middleName): void {

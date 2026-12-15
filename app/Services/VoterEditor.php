@@ -49,7 +49,7 @@ class VoterEditor
         $previousProgram = $person->government_program;
 
         $person->fill([
-            ...collect($input)->except('has_consent')->all(),
+            ...collect($input)->except(['has_consent', 'different_person'])->all(),
             'recorded_age' => $input['birthdate'] ? null : $input['recorded_age'],
             ...(array_key_exists('sectors', $input) ? ['sectors' => Sector::normalize($input['sectors'])] : []),
             'consented_at' => $input['has_consent'] ? ($person->consented_at ?? now()) : null,

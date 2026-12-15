@@ -55,9 +55,16 @@ class VoterRegistrationController extends Controller
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
+            'except' => ['nullable', 'uuid'],
         ]);
 
-        $people = $registrar->possibleDuplicates($request->user(), $input['first_name'], $input['middle_name'] ?? null, $input['last_name']);
+        $people = $registrar->possibleDuplicates(
+            $request->user(),
+            $input['first_name'],
+            $input['middle_name'] ?? null,
+            $input['last_name'],
+            isset($input['except']) ? Person::query()->where('uuid', $input['except'])->first() : null,
+        );
 
         return response()->json([
             'people' => $people->map(fn (Person $match): array => [
